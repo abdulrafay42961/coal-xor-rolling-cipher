@@ -1,11 +1,85 @@
-File Encryption & Decryption Tool (x86 MASM + Irvine32)A menu-driven 32-bit console utility written in x86 Assembly Language (MASM) using the Irvine32 library. Built as a semester project for Computer Organization and Assembly Language (COAL) at the Department of Cyber Security, Air University, Multan.This tool reads plain text or files into memory, encrypts them using either a multi-byte repeating XOR cipher or a custom Rolling-Key (ROL/ROR + Position) mode, saves the output to disk, and verifies decryption byte-by-byte against the original file.FeaturesDual Encryption Modes:Normal Mode (Multi-Byte XOR): Repeats a 1–16 character user-defined key across the data.Rolling-Key / ROL Mode: Dynamically rotates the key byte (ROL on even indices, ROR on odd indices) and adds the byte position before XORing, hiding repeated plaintext patterns.Direct Text & File Support: Type text directly (auto-saved as original + encrypted files) or encrypt/decrypt existing .txt files.Byte-by-Byte Verification: Decrypts with a given key/mode and compares the result against the original file, reporting either a match or the exact number of differing bytes.Wrong-Key / Wrong-Mode Demo: Clearly demonstrates decryption failure with a garbage preview and mismatch count.Built-in Hex Viewer: Displays the first 64 bytes of any file in clean 16-bytes-per-line hexadecimal format.Mode Comparison Table: Uses a 256-entry frequency table to compare Normal vs. ROL mode on Unique Bytes, Max Repeat Count, and the first 16 cipher bytes.Safe Error Handling: Gracefully handles missing files, empty files, empty keys/names, invalid menu choices, invalid modes, and files exceeding the 5,000-byte buffer limit.How the Encryption Works1. Normal Mode (Multi-Byte XOR)Each byte of plaintext is XORed with the corresponding byte of the repeating key:$$C[i] = P[i] \oplus K[i \bmod L]$$Where $L$ is the length of the key (1 to 16 characters).2. Rolling-Key Mode (ROL / ROR)To reduce visible patterns in repeating characters, the key byte $kb = K[i \bmod L]$ is modified at every position $i$ (all operations are 8-bit):If $i$ is even: ROL kb, (i AND 7)If $i$ is odd: ROR kb, (i AND 7)Add position offset: $k(i) = kb + i$Encrypt/Decrypt: $C[i] = P[i] \oplus k(i)$Because XOR is its own inverse ($(P \oplus k) \oplus k = P$) and only the key byte is rotated (never the data), running the same loop with the same key and mode restores the original plaintext.Worked Example (Text: Rafay, Key: APPLE)Index (i)Plain CharHexNormal Cipher (Hex)ROL Cipher (Hex)0R5213131a6131482f6636253a612DED4y793C21Note: Byte 0 matches in both modes because the rotation amount and position offset are both 0. The repeated letter a produces distinct cipher bytes in both modes, and ROL mode breaks the key repetition pattern further.Main Menu OptionsOptionActionProcedure1Normal Encryption (Text input)DoTextEncrypt (Mode 1)2ROL Encryption (Text input)DoTextEncrypt (Mode 2)3Encrypt an existing file (Normal or ROL)DoEncryptFile4Decrypt a file & verify against originalDoDecrypt5View first 64 bytes of a file in hexDoHexView6Compare Normal vs. ROL mode statisticsDoCompareModes7Exit programexitProgram Architecture (9 Modules)The ~750-line MASM source code (src/encryptor.asm) is organized into 9 clean modules:Data & Messages: Constants (BUF_SIZE = 5000, NAME_MAX = 100, KEY_MAX = 16), buffers (origBuf, encBuf, decBuf), and 256-entry freqTable.Input: GetString, AskName, AskKey, AskMode (with retry loops for empty/invalid input).File Handling: ReadFileToBuffer, WriteBufferToFile using Irvine32 (OpenInputFile, ReadFromFile, CreateOutputFile, WriteToFile, CloseFile).Crypto: CryptNormal, CryptRolling, RunCrypt.Compare: CompareBuffers, ShowCompareResult.Display: ShowHexN, ShowHex, ShowText.Analysis: CountStats, PrintRow.Actions: DoTextEncrypt, DoEncryptFile, DoDecrypt, DoHexView, DoCompareModes.Main Menu: main loop and option dispatcher.Repository Structurex86-assembly-file-encryptor/
-├── src/
-│   └── encryptor.asm              # Complete x86 MASM source code (Irvine32)
-├── docs/
-│   ├── COAL_Project_Report.docx   # Full report with flowcharts & test cases
-│   ├── COAL_Project_Presentation.pptx  # 8-slide project presentation
-│   └── Abdul_Rafay_COAL_Proposal.docx  # Initial project proposal
-├── samples/
-│   └── sample_input.txt           # Sample text file for testing
-└── README.md
-Build & Run (Visual Studio + Irvine32)Open Microsoft Visual Studio and create or open a 32-bit (x86) MASM project configured with the Irvine32 library.Add src/encryptor.asm to your project's source files.Set the build configuration to Debug | x86 (Win32).Build and run (Ctrl + F5).Use Menu Option 1 or 2 to quickly test with text, or Option 3 with a .txt file placed in the project working directory.Limitations & DisclaimerMaximum buffer size is 5,000 bytes (files larger than 5,000 bytes are truncated to the first 5,000 bytes with a warning).Hex viewer displays the first 64 bytes; the comparison table previews the first 16 bytes.Educational Purpose Only: XOR and rolling-key ciphers are vulnerable to known-plaintext and frequency analysis. This tool is built for learning low-level bitwise operations, memory buffers, and file I/O in assembly—not for securing real-world sensitive data (use AES or similar modern standards for production security).AuthorAbdul RafayDepartment of Cyber Security, Air University (Multan Campus)Course: Computer Organization & Assembly Language (COAL)
+# File Encryption & Decryption Tool (x86 MASM + Irvine32)
+
+A menu-driven 32-bit console utility written in **x86 Assembly Language (MASM)** using the **Irvine32** library. Built as a semester project for **Computer Organization and Assembly Language (COAL)** at the Department of Cyber Security, Air University, Multan.
+
+This tool reads plain text or files into memory, encrypts them using either a multi-byte repeating XOR cipher or a custom **Rolling-Key (ROL/ROR + Position)** mode, saves the output to disk, and verifies decryption byte-by-byte against the original file.
+
+---
+
+## Features
+
+- **Dual Encryption Modes:**
+  - **Normal Mode (Multi-Byte XOR):** Repeats a 1–16 character user-defined key across the data.
+  - **Rolling-Key / ROL Mode:** Dynamically rotates the key byte (`ROL` on even indices, `ROR` on odd indices) and adds the byte position before XORing, hiding repeated plaintext patterns.
+- **Direct Text & File Support:** Type text directly (auto-saved as original + encrypted files) or encrypt/decrypt existing `.txt` files.
+- **Byte-by-Byte Verification:** Decrypts with a given key/mode and compares the result against the original file, reporting either a match or the exact number of differing bytes.
+- **Wrong-Key / Wrong-Mode Demo:** Clearly demonstrates decryption failure with a garbage preview and mismatch count.
+- **Built-in Hex Viewer:** Displays the first 64 bytes of any file in clean 16-bytes-per-line hexadecimal format.
+- **Mode Comparison Table:** Uses a 256-entry frequency table to compare Normal vs. ROL mode on Unique Bytes, Max Repeat Count, and the first 16 cipher bytes.
+- **Safe Error Handling:** Gracefully handles missing files, empty files, empty keys/names, invalid menu choices, invalid modes, and files exceeding the 5,000-byte buffer limit.
+
+---
+
+## How the Encryption Works
+
+### 1. Normal Mode (Multi-Byte XOR)
+Each byte of plaintext is XORed with the corresponding byte of the repeating key:
+
+`C[i] = P[i] XOR K[i mod L]`
+
+Where `L` is the length of the key (1 to 16 characters).
+
+### 2. Rolling-Key Mode (ROL / ROR)
+To reduce visible patterns in repeating characters, the key byte `kb = K[i mod L]` is modified at every position `i` (all operations are 8-bit):
+
+- If `i` is **even**: `ROL kb, (i AND 7)`
+- If `i` is **odd**: `ROR kb, (i AND 7)`
+- Add position offset: `k(i) = kb + i`
+- Encrypt/Decrypt: `C[i] = P[i] XOR k(i)`
+
+Because XOR is its own inverse (`(P XOR k) XOR k = P`) and only the key byte is rotated (never the data), running the same loop with the same key and mode restores the original plaintext.
+
+### Worked Example (`Text: Rafay`, `Key: APPLE`)
+
+| Index (`i`) | Plain Char | Hex | Normal Cipher (Hex) | ROL Cipher (Hex) |
+| :---: | :---: | :---: | :---: | :---: |
+| 0 | `R` | `52` | `13` | `13` |
+| 1 | `a` | `61` | `31` | `48` |
+| 2 | `f` | `66` | `36` | `25` |
+| 3 | `a` | `61` | `2D` | `ED` |
+| 4 | `y` | `79` | `3C` | `21` |
+
+---
+
+## Menu Options
+
+| Option | Function | Description |
+| :---: | :--- | :--- |
+| **1** | Normal Encryption (Text) | Type text, save original, encrypt in Normal mode |
+| **2** | ROL Encryption (Text) | Type text, save original, encrypt in ROL mode |
+| **3** | Encrypt File | Encrypt an existing file (choose Normal or ROL mode) |
+| **4** | Decrypt File | Decrypt, preview text, and compare byte-by-byte with original |
+| **5** | View Hex | Display first 64 bytes of a file in hexadecimal |
+| **6** | Compare | Compare Normal vs. ROL mode using a 256-entry frequency table |
+| **7** | Exit | Exit the program |
+
+---
+
+## Build & Run (Visual Studio + Irvine32)
+
+1. Open a 32-bit MASM project in **Microsoft Visual Studio** configured with the **Irvine32** library.
+2. Add `Encryption Code.asm` to the project and build (`x86` / Debug).
+3. Run the console executable and follow the menu prompts (options `1–7`).
+
+---
+
+## Repository Contents
+
+- `Encryption Code.asm` — Complete x86 MASM source code (~750 lines, 9 modules)
+- `COAL_Project_Report.docx` — Full project report with flowcharts, test cases, and screenshots
+- `COAL_Project_Presentation.pptx` — 8-slide project presentation deck
+- `Abdul_Rafay_COAL_Proposal.docx` — Initial project proposal
+
+---
+
+> **Disclaimer:** Both XOR and Rolling-Key modes are educational ciphers designed to demonstrate low-level bitwise operations, memory buffers, and file handling in assembly language. They are not intended as a replacement for modern cryptographic standards such as AES.
